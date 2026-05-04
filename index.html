@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slot Scorer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body data-theme="dark-red">
+
+<!-- ヘッダー -->
+<header class="app-header">
+  <div class="header-title">SLOT<span>SCORER</span></div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="App.openTab('history')" title="履歴">📋</button>
+    <button class="icon-btn" onclick="App.openTab('settings')" title="設定">⚙️</button>
+  </div>
+</header>
+
+<!-- タブナビ -->
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="score"    onclick="App.openTab('score')">採点</button>
+  <button class="tab-btn"        data-tab="chart"    onclick="App.openTab('chart')">グラフ</button>
+  <button class="tab-btn"        data-tab="history"  onclick="App.openTab('history')">履歴</button>
+  <button class="tab-btn"        data-tab="settings" onclick="App.openTab('settings')">設定</button>
+</nav>
+
+<!-- 採点タブ -->
+<div id="tab-score" class="tab-content active">
+  <div class="score-box">
+    <div class="score-card active" id="cardA" onclick="App.selectCard('A')">
+      <div class="card-label">台 A</div>
+      <div class="card-score"><span id="scoreA">0</span><span class="unit">pt</span></div>
+      <div class="score-bar-wrap"><div class="score-bar" id="barA" style="width:0%"></div></div>
+    </div>
+    <div class="score-card" id="cardB" onclick="App.selectCard('B')">
+      <div class="card-label">台 B</div>
+      <div class="card-score"><span id="scoreB">0</span><span class="unit">pt</span></div>
+      <div class="score-bar-wrap"><div class="score-bar" id="barB" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="preset-bar">
+    <span class="preset-bar-label">プリセット</span>
+    <div id="presetBtns" class="preset-btns"></div>
+    <button class="preset-save-btn" onclick="App.savePreset()">＋保存</button>
+  </div>
+
+  <div id="sectionsContainer"></div>
+
+  <div class="save-row">
+    <button class="btn-save"  onclick="App.saveHistory()">📅 保存</button>
+    <button class="btn-share" onclick="App.shareScore()">📤 共有</button>
+  </div>
+</div>
+
+<!-- グラフタブ -->
+<div id="tab-chart" class="tab-content">
+  <div class="chart-section">
+    <h3 class="chart-title">スコア比較</h3>
+    <div class="bar-chart-wrap"><canvas id="barChartCanvas"></canvas></div>
+  </div>
+  <div class="chart-section">
+    <h3 class="chart-title">レーダーチャート</h3>
+    <div class="radar-chart-wrap"><canvas id="radarChartCanvas"></canvas></div>
+  </div>
+</div>
+
+<!-- 履歴タブ -->
+<div id="tab-history" class="tab-content">
+  <div class="history-filters">
+    <input type="text" id="filterStore"   placeholder="🏪 店舗で絞り込み"  oninput="App.renderHistory()">
+    <input type="text" id="filterMachine" placeholder="🎰 機種で絞り込み" oninput="App.renderHistory()">
+  </div>
+  <div id="historyList" class="history-list"></div>
+</div>
+
+<!-- 設定タブ -->
+<div id="tab-settings" class="tab-content">
+  <section class="settings-section">
+    <h3>🎨 カラーテーマ</h3>
+    <div class="theme-grid">
+      <button class="theme-btn" data-theme="dark-red"   onclick="App.setTheme('dark-red')">
+        <span class="theme-preview" style="background:linear-gradient(135deg,#111 50%,#500)"></span>黒×赤
+      </button>
+      <button class="theme-btn" data-theme="dark-gold"  onclick="App.setTheme('dark-gold')">
+        <span class="theme-preview" style="background:linear-gradient(135deg,#111 50%,#432)"></span>黒×金
+      </button>
+      <button class="theme-btn" data-theme="light-blue" onclick="App.setTheme('light-blue')">
+        <span class="theme-preview" style="background:linear-gradient(135deg,#e8f0ff 50%,#4488ff)"></span>白×青
+      </button>
+      <button class="theme-btn" data-theme="dark-cyan"  onclick="App.setTheme('dark-cyan')">
+        <span class="theme-preview" style="background:linear-gradient(135deg,#080f14 50%,#005566)"></span>黒×青緑
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-section">
+    <h3>⚖️ 重み付け</h3>
+    <p class="settings-desc">各セクションのスコアに掛ける倍率（0.5〜3.0）</p>
+    <div id="weightSettings"></div>
+  </section>
+
+  <section class="settings-section">
+    <h3>👁 項目の表示/非表示</h3>
+    <div id="visibilitySettings"></div>
+  </section>
+
+  <section class="settings-section danger-section">
+    <h3>🗑 データ管理</h3>
+    <button class="btn-danger" onclick="App.clearHistory()">履歴をすべて削除</button>
+    <button class="btn-danger" onclick="App.clearPresets()">プリセットをすべて削除</button>
+  </section>
+</div>
+
+<!-- 共有スナップショット（画面外に配置） -->
+<div id="shareSnapshot" style="position:fixed;left:-9999px;top:0;width:360px;padding:20px;background:#111;color:#fff;font-family:'Noto Sans JP',sans-serif;">
+  <div style="font-size:22px;font-weight:700;color:#ff4444;margin-bottom:12px;letter-spacing:2px;">SLOT SCORER</div>
+  <div style="display:flex;gap:12px;margin-bottom:16px;">
+    <div style="flex:1;background:#1e1e1e;border:2px solid #ff4444;border-radius:12px;padding:14px;text-align:center;">
+      <div style="font-size:12px;color:#aaa;">台 A</div>
+      <div id="snapScoreA" style="font-size:40px;font-weight:700;color:#fff;">0</div><div style="font-size:11px;color:#666;">pt</div>
+    </div>
+    <div style="flex:1;background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:14px;text-align:center;">
+      <div style="font-size:12px;color:#aaa;">台 B</div>
+      <div id="snapScoreB" style="font-size:40px;font-weight:700;color:#fff;">0</div><div style="font-size:11px;color:#666;">pt</div>
+    </div>
+  </div>
+  <div id="snapItems" style="font-size:13px;color:#ccc;"></div>
+  <div style="margin-top:14px;font-size:10px;color:#555;text-align:right;">Slot Scorer</div>
+</div>
+
+<!-- プリセット保存モーダル -->
+<div id="presetModal" class="modal-overlay" style="display:none" onclick="App.closeModal('presetModal',event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h3>プリセット名</h3>
+    <input type="text" id="presetNameInput" placeholder="例：ジャグラー用" maxlength="20">
+    <div class="modal-btns">
+      <button onclick="App.closeModal('presetModal')">キャンセル</button>
+      <button class="btn-primary" onclick="App.confirmSavePreset()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 履歴詳細モーダル -->
+<div id="historyModal" class="modal-overlay" style="display:none" onclick="App.closeModal('historyModal',event)">
+  <div class="modal-box" id="historyModalContent" onclick="event.stopPropagation()"></div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+</body>
+</html>

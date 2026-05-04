@@ -1,0 +1,15 @@
+{
+  "name": "Slot Scorer",
+  "short_name": "SlotScorer",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#ff4444",
+  "icons": [
+    {
+      "src": "assets/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
